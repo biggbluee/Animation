@@ -1,7 +1,7 @@
 // film.js: Abdul Rozak, shot 1 (hook, 0.00-3.93 s): the farmer leads his buffalo away along the paddy path, the hard-rock hill stands behind them. Only this shot exists; stop for review after the still.
 import * as THREE from 'three';
 import * as L from './core/layout.js';
-import { spline, seg, place, focusTrack, focus } from './core/cam.js';
+import { spline, seg, ss, place, focusTrack, focus } from './core/cam.js';
 import * as R6 from './cast/figure.js';
 import { PETANI } from './cast/petani.js';
 import * as KB from './props/kerbau.js';
@@ -14,6 +14,15 @@ export async function build(ctx) {
   const E = (t, s, o = {}) => R6.expr({ ...PETANI.EX.berat, ...o, blink: R6.blink(t, s) });
   // the pair walks slowly toward the camera; the still sits on 'kerbaunya'
   const V = .36, KX = .34, KZ = .65, CYC = 1.1, t0 = L.T(3), yaw = 1.12, go = t => (t - t0) * V, path = s => [.80 + Math.cos(yaw) * (s - 5.1), 0, Math.sin(yaw) * (s - 5.1)];
+  // footfalls of the farmer: [foot, touchdown s, lift-off s, distance along the path m, side offset m (+ = his left)]. The two plants around 1.20 s are those of the approved still; every other plant
+  // lands well past the standing foot as the camera sees it (with the even track of R6.walk every second step only drew level, which looked like walking on the spot).
+  const FALL = [['R', -2, -.86, 4.19, -.05], ['L', -1.09, .36, 4.63, -.05], ['R', .132, 1.41, 5.069, -.095], ['L', 1.163, 2.60, 5.439, .095], ['R', 2.382, 3.82, 5.879, .03], ['L', 3.604, 5, 6.319, .06], ['R', 4.83, 6, 6.76, 0]];
+  const GAIT = 2.44, phase = t => 7 + (t - 1.163) / GAIT, ST = V * GAIT, SH = phase(1.2) * ST - (5.1 + go(1.2)), Lx = Math.sin(yaw), Lz = -Math.cos(yaw);
+  const footAt = (k, t) => { const F = FALL.filter(f => f[0] === k), i = F.findLastIndex(f => f[1] <= t), sg = k === 'L' ? 1 : -1, at = (s, l) => { const q = path(s); return new THREE.Vector3(q[0] + Lx * l, 0, q[2] + Lz * l); }, [, t0, t1, s, l] = F[i], fy = yaw - sg * .12;
+    if (t <= t1) return { p: at(s, l), yaw: fy, pitch: -.25 * (1 - ss(seg(t, t0, t0 + .206))) + .5 * ss(seg(t, t1 - .41, t1)) };
+    const n = F[i + 1], w = seg(t, t1, n[1]), e = ss(w); return { p: at(s + (n[3] - s) * e, l + (n[4] - l) * e + sg * .06 * Math.sin(Math.PI * w)), yaw: fy, lift: .11 * Math.sin(Math.PI * w), pitch: .5 - .75 * w }; };
+  // the weight moves over the standing foot
+  const sway = spline([[-.3, 0], [.75, -.035], [1.25, 0], [1.9, .035], [3.0, .012], [4.2, .02]].map(k => [...k, 0, 0, 0, 0, 0, 0]), true);
   // the camera pushes in on the pair all the way and arcs to the right around them (the hill slides behind them); the pair grows, stays whole and above the caption band; at 1.20 s it equals the approved still
   const cam = spline([[0, -.42, .70, 8.38, -.13, .52, 0, 40], [1.2, 0, .642, 8.02, .02, .486, 0, 40], [2.5, .70, .62, 7.83, .15, .468, 0, 40], [L.DUR, 1.20, .60, 7.80, .325, .45, 0, 40]], true), camAt = t => cam(t);
   const kbAt = g => [-.70 + g * KX, 0, -1.55 + g * KZ], kbWalk = c => { const g = (c - .12) * CYC; return { pos: kbAt(g), cam: camAt(t0 + g / V) }; };
@@ -28,12 +37,12 @@ export async function build(ctx) {
   return { man, kb,
     dur: L.DUR, camAt,
     update(ts, tc) {
-      place(ctx, camAt(ts)); const s = 5.1 + go(tc), cyc = go(tc) / CYC + .12, step = cyc % 1;
+      place(ctx, camAt(ts)); const s = 5.1 + go(tc), cyc = go(tc) / CYC + .12;
       kb.draw({ pos: kbAt(go(tc)), walk: { cyc, at: kbWalk }, tail: tail(tc)[0], nod: .012 * Math.sin(tc * 3) });
-      const ring = kb.ring(), S = R6.walk(man.G, path, s, { stride: .74, amp: .8, lean: .05 });
+      const ring = kb.ring(), S = R6.walk(man.G, q => path(q - SH), s + SH, { stride: ST, amp: .8, lean: .05 }); S.feet = { L: footAt('L', tc), R: footAt('R', tc) }; S.hipOff = [0, sway(tc)[0]];
       const hand = new THREE.Vector3(S.pos.x - .36, .93, S.pos.z + .02), bar = { a: ring.clone(), b: hand.clone().add(hand.clone().sub(ring).normalize().multiplyScalar(.2)) };
       S.hands.R = { p: hand, kind: 'grip', bar, pole: new THREE.Vector3(-.5, -.6, .3) };
-      S.hands.L = { a: [.18 - .2 * seg(tc, 1.2, 3.6) + .12 * Math.sin(step * 6.283), .34, -.86], kind: 'open' };
+      S.hands.L = { a: [.295 - .2 * seg(tc, 1.2, 3.6) + .06 * (1 - Math.cos(6.283 * (phase(tc) - phase(1.2)))), .34, -.86], kind: 'open' };
       feet = S.pos; S1 = S; man.draw({ ...S, E: E(tc, 3, { lookX: -.1 }), lookAt: [-.4, 1.15, 7.4] }, { t: tc }); setRope(ring, man.palm('R'));
       focus(ctx, FT, tc, camAt(tc));
     },
