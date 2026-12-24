@@ -14,13 +14,13 @@ export async function build(ctx) {
   const E = (t, s, o = {}) => R6.expr({ ...PETANI.EX.berat, ...o, blink: R6.blink(t, s) });
   // the pair walks slowly toward the camera; the still sits on 'kerbaunya'
   const V = .36, KX = .34, KZ = .65, CYC = 1.1, t0 = L.T(3), yaw = 1.12, go = t => (t - t0) * V, path = s => [.80 + Math.cos(yaw) * (s - 5.1), 0, Math.sin(yaw) * (s - 5.1)];
-  // footfalls of the farmer: [foot, touchdown s, lift-off s, distance along the path m, side offset m (+ = his left)]. The two plants around 1.20 s are those of the approved still; every other plant
+  // footfalls of the farmer: [foot, touchdown s, lift-off s, distance along the path m, side offset m (+ = his left), sole height m, extra rise on the toes m (both keep the boot out of the uneven earth)]. The two plants around 1.20 s are those of the approved still; every other plant
   // lands well past the standing foot as the camera sees it (with the even track of R6.walk every second step only drew level, which looked like walking on the spot).
-  const FALL = [['R', -2, -.86, 4.19, -.05], ['L', -1.09, .36, 4.63, -.05], ['R', .132, 1.41, 5.069, -.095], ['L', 1.163, 2.60, 5.439, .095], ['R', 2.382, 3.82, 5.879, .03], ['L', 3.604, 5, 6.319, .06], ['R', 4.83, 6, 6.76, 0]];
+  const FALL = [['R', -2, -.86, 4.19, -.05], ['L', -1.09, .36, 4.63, -.05], ['R', .132, 1.41, 5.069, -.095], ['L', 1.163, 2.60, 5.439, .095, 0, .022], ['R', 2.382, 3.82, 5.879, .03, .004, .032], ['L', 3.604, 5, 6.319, .06, .022, .03], ['R', 4.83, 6, 6.76, 0]];
   const GAIT = 2.44, phase = t => 7 + (t - 1.163) / GAIT, ST = V * GAIT, SH = phase(1.2) * ST - (5.1 + go(1.2)), Lx = Math.sin(yaw), Lz = -Math.cos(yaw);
-  const footAt = (k, t) => { const F = FALL.filter(f => f[0] === k), i = F.findLastIndex(f => f[1] <= t), sg = k === 'L' ? 1 : -1, at = (s, l) => { const q = path(s); return new THREE.Vector3(q[0] + Lx * l, 0, q[2] + Lz * l); }, [, t0, t1, s, l] = F[i], fy = yaw - sg * .12;
-    if (t <= t1) return { p: at(s, l), yaw: fy, pitch: -.25 * (1 - ss(seg(t, t0, t0 + .206))) + .5 * ss(seg(t, t1 - .41, t1)) };
-    const n = F[i + 1], w = seg(t, t1, n[1]), e = ss(w); return { p: at(s + (n[3] - s) * e, l + (n[4] - l) * e + sg * .06 * Math.sin(Math.PI * w)), yaw: fy, lift: .11 * Math.sin(Math.PI * w), pitch: .5 - .75 * w }; };
+  const footAt = (k, t) => { const F = FALL.filter(f => f[0] === k), i = F.findLastIndex(f => f[1] <= t), sg = k === 'L' ? 1 : -1, at = (s, l, h) => { const q = path(s); return new THREE.Vector3(q[0] + Lx * l, h, q[2] + Lz * l); }, [, t0, t1, s, l, h = 0, up = 0] = F[i], toe = ss(seg(t, t1 - .41, t1)), fy = yaw - sg * .12;
+    if (t <= t1) return { p: at(s, l, h), yaw: fy, lift: up * toe, pitch: -.25 * (1 - ss(seg(t, t0, t0 + .206))) + .5 * toe };
+    const n = F[i + 1], w = seg(t, t1, n[1]), e = ss(w); return { p: at(s + (n[3] - s) * e, l + (n[4] - l) * e + sg * .06 * Math.sin(Math.PI * w), h + ((n[5] || 0) - h) * e), yaw: fy, lift: up * (1 - e) + .11 * Math.sin(Math.PI * w), pitch: .5 - .75 * w }; };
   // the weight moves over the standing foot
   const sway = spline([[-.3, 0], [.75, -.035], [1.25, 0], [1.9, .035], [3.0, .012], [4.2, .02]].map(k => [...k, 0, 0, 0, 0, 0, 0]), true);
   // the camera pushes in on the pair all the way and arcs to the right around them (the hill slides behind them); the pair grows, stays whole and above the caption band; at 1.20 s it equals the approved still
