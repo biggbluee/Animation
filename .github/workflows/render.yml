@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   plan:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     outputs:
       chunks: ${{ steps.plan.outputs.chunks }}
@@ -29,6 +30,7 @@ jobs:
       - id: plan
         env:
           SMOKE: ${{ inputs.smoke }}
+          ENGINE_REPO: ${{ vars.ENGINE_REPO }}
         run: |
           python3 - <<'PY'
           import json
@@ -37,12 +39,13 @@ jobs:
           from pathlib import Path
 
           manifest = Path("episode/chunks.json")
-          renderer = Path("episode/render-chunk.sh")
           smoke = os.environ["SMOKE"] == "true" or (
               os.environ["GITHUB_EVENT_NAME"] == "push"
-              and not manifest.exists() and not renderer.exists()
+              and not os.environ["ENGINE_REPO"]
           )
           if smoke:
+              if os.environ["GITHUB_EVENT_NAME"] == "push":
+                  print("::notice::ENGINE_REPO belum diisi. Menjalankan uji sintetis.")
               chunks = ["smoke-01", "smoke-02"]
           else:
               chunks = json.loads(manifest.read_text())
@@ -79,6 +82,26 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
+      - name: Ambil mesin render privat
+        if: needs.plan.outputs.smoke != 'true'
+        env:
+          ENGINE_REPO: ${{ vars.ENGINE_REPO }}
+          ENGINE_TOKEN: ${{ secrets.ENGINE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$ENGINE_REPO" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ || -z "$ENGINE_TOKEN" ]]; then
+            echo "::error::Isi variable ENGINE_REPO (pemilik/repo privat) dan secret ENGINE_TOKEN khusus baca."
+            exit 1
+          fi
+          source_url="https://api.github.com/repos/$ENGINE_REPO"
+          curl -fsS --retry 3 -H @<(printf 'Authorization: Bearer %s\n' "$ENGINE_TOKEN") "$source_url" \
+            | python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("private") is True else "Sumber mesin render harus privat.")'
+          engine_dir=$(mktemp -d "$RUNNER_TEMP/animation-engine.XXXXXX")
+          printf 'ENGINE_DIR=%s\n' "$engine_dir" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 -H @<(printf 'Authorization: Bearer %s\n' "$ENGINE_TOKEN") "$source_url/tarball" \
+            | tar -xz --strip-components=1 -C "$engine_dir"
+          test -d "$engine_dir/engine"
+          test -f "$engine_dir/tools/render.mjs"
       - name: Render
         env:
           CHUNK: ${{ matrix.chunk }}
@@ -92,6 +115,12 @@ jobs:
             bash episode/render-chunk.sh "$CHUNK" "output/${CHUNK}.mp4"
           fi
           test -s "output/${CHUNK}.mp4"
+      - name: Bersihkan mesin privat
+        if: always()
+        run: |
+          if [[ -n "${ENGINE_DIR:-}" ]]; then
+            rm -rf -- "$ENGINE_DIR"
+          fi
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ${{ matrix.chunk }}
