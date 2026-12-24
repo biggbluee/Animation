@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Page that tools/render.mjs opens from the repo root. Our own scene files live in /episode/scene/. The licensed render engine is not in this repo:
+     the workflow unpacks it to /engine/ while a job runs, and the import map sends every module that is not ours there. -->
+<html><head><meta charset="utf-8"><title>petani-kerbau</title><link rel="icon" href="data:,">
+<base href="/episode/scene/">
+<style>html,body{margin:0;background:#000;overflow:hidden;width:1080px;height:1920px}canvas{display:block;position:absolute;left:0;top:0;width:1080px;height:1920px}</style>
+<script>
+  // captions are added after the picture is approved
+  const q = new URLSearchParams(location.search); if (!q.has('nocap')) { q.set('nocap', '1'); history.replaceState(null, '', location.pathname + '?' + q); }
+</script>
+<script type="importmap">{"imports":{
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/",
+  "/engine/film.js?v=1": "/episode/scene/film.js",
+  "/episode/scene/core/": "/engine/core/",
+  "/episode/scene/kit/": "/engine/kit/",
+  "/episode/scene/world/": "/engine/world/",
+  "/episode/scene/materials/": "/engine/materials/",
+  "/episode/scene/cast/": "/engine/cast/",
+  "/episode/scene/sets/": "/engine/sets/",
+  "/episode/scene/props/": "/engine/props/",
+  "/episode/scene/cast/petani.js": "/episode/scene/cast/petani.js",
+  "/episode/scene/sets/kampung_bukit.js": "/episode/scene/sets/kampung_bukit.js",
+  "/episode/scene/props/kerbau.js": "/episode/scene/props/kerbau.js"
+}}</script>
+</head><body><script type="module" src="/engine/main.js"></script></body></html>

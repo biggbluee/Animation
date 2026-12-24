@@ -1,5 +1,5 @@
 // props/kerbau.js: water buffalo as a flat ink-outlined puppet card (same drawing language as cast/figure.js: side-on body, frontal face, thick outline), with a halter ring for a rope.
-// build(ctx) -> { mesh, ring(): Vector3 (world point of the halter ring), draw({ pos: [x, y, z] ground point under the body, step: gait phase 0-1, nod }) }. Metres; faces +X (image right).
+// build(ctx) -> { mesh, ring(): Vector3 (world point of the halter ring), draw({ pos: [x, y, z] ground point under the body, step: gait phase 0-1, nod, reach }), hooves(): world hoof points + lift }. Metres; faces +X (image right).
 import * as THREE from 'three';
 const OUT = '#1d1722', C = { c: '#77707f', d: '#5a5364', dd: '#443e4e', l: '#978f9c', muz: '#3b3541', horn: '#4b434c', hornL: '#a3968f', pink: '#c9a3a0', hoof: '#2b2630' }, TAU = Math.PI * 2, LW = .046;
 const X0 = -1.45, X1 = 1.5, Y0 = -.12, Y1 = 2.08, HX = .5, HY = 1.13;
@@ -13,12 +13,17 @@ function leg(c, x, top, sw, lift, col, hind) {   // sw = swing (m at the hoof)
   c.beginPath(); c.moveTo(fx - .085, .13 + y); c.lineTo(fx + .092, .13 + y); c.lineTo(fx + .115, .02 + y); c.lineTo(fx - .1, .02 + y); c.closePath(); c.fillStyle = C.hoof; c.fill();
   c.beginPath(); c.moveTo(fx + .02, .11 + y); c.lineTo(fx + .025, .02 + y); c.lineWidth = .012; c.strokeStyle = C.l; c.stroke();
 }
+// gait: each hoof stands for half the cycle and moves back under the body exactly as fast as the body moves on (no sliding), then swings forward lifted.
+// reach = half of the ground covered during one stance. The four phases keep the leg pose of the approved still at step .12.
+const PH = { farHind: .559, farFront: .049, nearHind: .099, nearFront: .488 };
+const gait = (step, reach, k) => { const f = (((step + PH[k]) % 1) + 1) % 1, v = f * 2; return f < .5 ? [-reach * Math.cos(Math.PI * v), .07 * Math.sin(Math.PI * v)] : [reach * (3 - 2 * v), 0]; };
+const HOOF = { farHind: -.44, farFront: .3, nearHind: -.72, nearFront: .1 };
 function paint(c, o) {
-  const g = o.step * TAU, s = a => Math.sin(g + a), up = a => Math.max(0, Math.cos(g + a)) * .07;
+  const g = o.step * TAU, s = a => Math.sin(g + a), G = k => gait(o.step, o.reach, k);
   // tail
   c.beginPath(); c.moveTo(-.84, 1.18); c.bezierCurveTo(-1.08, 1.12, -1.02, .8, -1.12 + .03 * s(1), .58); c.lineWidth = .075; c.strokeStyle = OUT; c.lineCap = 'round'; c.stroke(); c.lineWidth = .03; c.strokeStyle = C.d; c.stroke();
   smooth(c, [[-1.13, .64], [-1.05, .5], [-1.12, .34], [-1.2, .48]]); ink(c, C.dd, .03);
-  leg(c, -.44, .8, .17 * s(2.2), up(2.2), C.d, 1); leg(c, .3, .8, .17 * s(5.2), up(5.2), C.d, 0);       // far legs
+  leg(c, HOOF.farHind, .8, ...G('farHind'), C.d, 1); leg(c, HOOF.farFront, .8, ...G('farFront'), C.d, 0);       // far legs
   const body = [[-.86, 1.27], [-.5, 1.27], [-.12, 1.27], [.2, 1.44], [.46, 1.38], [.62, 1.05], [.52, .7], [.2, .5], [-.25, .43], [-.62, .54], [-.9, .74], [-.98, 1.05]];
   smooth(c, body); ink(c, C.c);
   c.save(); smooth(c, body); c.clip();
@@ -26,7 +31,7 @@ function paint(c, o) {
   c.fillStyle = C.l; c.beginPath(); c.ellipse(-.38, 1.3, .62, .075, 0, 0, TAU); c.fill();                                                    // light on the back
   c.strokeStyle = C.d; c.lineWidth = .018; for (const [x, y, h] of [[-.3, .82, .2], [-.18, .8, .22], [-.06, .8, .2]]) { c.beginPath(); c.moveTo(x, y + h); c.quadraticCurveTo(x + .06, y + h / 2, x + .01, y); c.stroke(); }   // ribs
   c.beginPath(); c.moveTo(-.66, 1.16); c.quadraticCurveTo(-.52, .96, -.6, .72); c.stroke(); c.beginPath(); c.moveTo(.1, 1.22); c.quadraticCurveTo(.26, .96, .14, .7); c.stroke(); c.restore();
-  leg(c, -.72, .82, .17 * s(5.4), up(5.4), C.c, 1); leg(c, .1, .78, .17 * s(2), up(2), C.c, 0);           // near legs
+  leg(c, HOOF.nearHind, .82, ...G('nearHind'), C.c, 1); leg(c, HOOF.nearFront, .78, ...G('nearFront'), C.c, 0);           // near legs
   c.save(); smooth(c, body); c.clip(); c.fillStyle = C.c; c.beginPath(); c.ellipse(-.72, .86, .24, .2, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(.1, .84, .22, .18, 0, 0, TAU); c.fill(); c.restore();
   // head (frontal)
   c.save(); c.translate(HX, HY + (o.nod || 0)); c.rotate(-.05);
@@ -56,10 +61,11 @@ export async function build(ctx, { ppm = 620 } = {}) {
   const pm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), prox = new THREE.Group(), sph = new THREE.SphereGeometry(1, 20, 12), cyl = new THREE.CylinderGeometry(1, .8, 1, 10); ctx.scene.add(prox);
   const P = (g, x, y, z, a, b, d) => { const m = new THREE.Mesh(g, pm); m.position.set(x, y, z); m.scale.set(a, b, d); m.castShadow = true; m.frustumCulled = false; prox.add(m); };
   P(sph, -.18, .92, 0, .8, .46, .38); P(sph, HX, HY - .02, .05, .23, .4, .24); for (const [x, z] of [[-.72, .18], [-.44, -.18], [.1, .18], [.3, -.18]]) P(cyl, x, .36, z, .1, .74, .1); for (const sg of [-1, 1]) P(sph, HX + sg * .42, HY + .38, .05, .32, .07, .06);
-  const ringW = new THREE.Vector3();
-  return { mesh, ring: () => ringW.clone(), draw({ pos, step = 0, nod = 0 }) {
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(ppm, 0, 0, -ppm, -X0 * ppm, Y1 * ppm); paint(c, { step, nod }); tex.needsUpdate = true;
+  const ringW = new THREE.Vector3(); let hoofW = {};
+  return { mesh, ring: () => ringW.clone(), hooves: () => hoofW, draw({ pos, step = 0, nod = 0, reach = .11 }) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(ppm, 0, 0, -ppm, -X0 * ppm, Y1 * ppm); paint(c, { step, nod, reach }); tex.needsUpdate = true;
     mesh.position.set(...pos); prox.position.set(...pos); const cam = ctx.camera, dx = cam.position.x - pos[0], dz = cam.position.z - pos[2]; mesh.rotation.y = Math.atan2(dx, dz); mesh.updateMatrixWorld();
     const s = ctx.sunDir, r = new THREE.Vector3(1, 0, 0).applyQuaternion(mesh.quaternion); mat.uniforms.ldir.value.set(s.dot(r), s.y).normalize();
-    ringW.set(HX + .19, HY - .12 + nod, .02).applyMatrix4(mesh.matrixWorld); } };
+    ringW.set(HX + .19, HY - .12 + nod, .02).applyMatrix4(mesh.matrixWorld);
+    hoofW = Object.fromEntries(Object.keys(HOOF).map(k => { const [x, lift] = gait(step, reach, k); return [k, { p: new THREE.Vector3(HOOF[k] + x, .02 + lift, 0).applyMatrix4(mesh.matrixWorld), lift }]; })); } };
 }

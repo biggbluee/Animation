@@ -12,19 +12,20 @@ export async function build(ctx) {
   const man = R6.make(ctx, PETANI), kb = await KB.build(ctx);
   const E = (t, s, o = {}) => R6.expr({ ...PETANI.EX.berat, ...o, blink: R6.blink(t, s) });
   // the pair walks slowly toward the camera; the still sits on 'kerbaunya'
-  const V = .30, t0 = L.T(3), yaw = 1.12, go = t => (t - t0) * V, path = s => [.80 + Math.cos(yaw) * (s - 5.1), 0, Math.sin(yaw) * (s - 5.1)];
-  const cam = spline([[0, 0, .66, 8.2, .02, .48, 0, 40], [L.DUR, 0, .60, 7.6, .02, .50, 0, 40]], true), camAt = t => cam(t);
+  const V = .36, KX = .4, KZ = .65, CYC = 1.1, t0 = L.T(3), yaw = 1.12, go = t => (t - t0) * V, path = s => [.80 + Math.cos(yaw) * (s - 5.1), 0, Math.sin(yaw) * (s - 5.1)];
+  // the camera eases in with the pair, then backs away and swings a little to the right, so the hill opens up behind them and both keep air at the edges; at 1.20 s it equals the approved still
+  const cam = spline([[0, -.30, .66, 8.20, -.18, .66, 0, 40], [1.2, 0, .642, 8.02, .02, .486, 0, 40], [L.DUR, .70, .60, 9.50, .30, .42, 0, 40]], true), camAt = t => cam(t);
   // rope: tan tube with an inverted ink hull, sagging between the ring and the fist
   const rm = new THREE.MeshStandardMaterial({ color: '#e0b060', roughness: .8 }), om = new THREE.MeshBasicMaterial({ color: '#0a0709', side: THREE.BackSide }), rope = new THREE.Mesh(new THREE.BufferGeometry(), rm), hull = new THREE.Mesh(new THREE.BufferGeometry(), om); rope.castShadow = true; rope.frustumCulled = hull.frustumCulled = false; ctx.scene.add(rope, hull);
   const setRope = (a, b) => { const len = a.distanceTo(b), sag = .05 + .16 * len, at = u => { const q = a.clone().lerp(b, u); q.y -= sag * 4 * u * (1 - u); return q; }; const d = b.clone().sub(a).normalize(), tail = b.clone().addScaledVector(d, .07); const c = new THREE.CatmullRomCurve3([a, at(.2), at(.4), at(.6), at(.8), b, tail, tail.clone().add(new THREE.Vector3(.02, -.12, .02)), tail.clone().add(new THREE.Vector3(.0, -.22, .02))]);
     rope.geometry.dispose(); hull.geometry.dispose(); rope.geometry = new THREE.TubeGeometry(c, 60, .011, 8); hull.geometry = new THREE.TubeGeometry(c, 60, .020, 8); };
   const FT = focusTrack([[0, [.6, 1.1, -.4], { look: 'full' }]]);
   let feet = null, S1 = null;
-  return {
+  return { man, kb,
     dur: L.DUR, camAt,
     update(ts, tc) {
-      place(ctx, camAt(ts)); const s = 5.1 + go(tc), step = (go(tc) / .9 + .12) % 1;
-      kb.draw({ pos: [-.70 + go(tc) * .4, 0, -1.55 + go(tc) * .9], step: (step + 1) % 1, nod: .012 * Math.sin(tc * 3) });
+      place(ctx, camAt(ts)); const s = 5.1 + go(tc), step = (go(tc) / CYC + .12) % 1;
+      kb.draw({ pos: [-.70 + go(tc) * KX, 0, -1.55 + go(tc) * KZ], step: (step + 1) % 1, reach: KX * CYC / 4, nod: .012 * Math.sin(tc * 3) });
       const ring = kb.ring(), S = R6.walk(man.G, path, s, { stride: .74, amp: .8, lean: .05 });
       const hand = new THREE.Vector3(S.pos.x - .36, .93, S.pos.z + .02), bar = { a: ring.clone(), b: hand.clone().add(hand.clone().sub(ring).normalize().multiplyScalar(.2)) };
       S.hands.R = { p: hand, kind: 'grip', bar, pole: new THREE.Vector3(-.5, -.6, .3) };
