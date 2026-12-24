@@ -1,0 +1,66 @@
+name: Render chunk paralel
+on:
+  workflow_dispatch:
+    inputs:
+      episode: {description: Episode slug, required: true, default: petani-kerbau}
+      duration: {description: Durasi detik, required: true, default: '152.1'}
+      chunk_seconds: {description: Detik per chunk, required: true, default: '10'}
+permissions: {contents: read}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {matrix: "${{ steps.plan.outputs.matrix }}"}
+    steps:
+      - id: plan
+        env: {DURATION: "${{ inputs.duration }}", CHUNK: "${{ inputs.chunk_seconds }}"}
+        run: |
+          python3 - <<'PY'
+          import json,math,os
+          dur=float(os.environ["DURATION"]); chunk=float(os.environ["CHUNK"])
+          n=math.ceil(dur/chunk); assert n<=20
+          items=[{"i":i,"t0":round(i*chunk,3),"t1":round(min((i+1)*chunk,dur),3)} for i in range(n)]
+          open(os.environ["GITHUB_OUTPUT"],"a").write("matrix="+json.dumps({"include":items})+"\n")
+          PY
+  chunk:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, max-parallel: 20, matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}"}
+    env: {EP: "${{ inputs.episode }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ambil mesin render dari gudang private
+        env: {ENGINE_TOKEN: "${{ secrets.ENGINE_TOKEN }}"}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $ENGINE_TOKEN" -H "Accept: application/octet-stream" \
+            https://api.github.com/repos/biggbluee/sz-engine-private/contents/sz-engine.tgz -o /tmp/sz-engine.tgz
+          tar xzf /tmp/sz-engine.tgz
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - name: Render chunk
+        env: {CHROME_PATH: /usr/bin/google-chrome}
+        run: |
+          mkdir -p out/chunks
+          node tools/render.mjs "episodes/$EP/index.html" --q s=1 \
+            --out "out/chunks/chunk-$(printf %02d ${{ matrix.i }}).mp4" \
+            --t0 ${{ matrix.t0 }} --t1 ${{ matrix.t1 }} --fps 30
+      - uses: actions/upload-artifact@v4
+        with: {name: "chunk-${{ matrix.i }}", path: "out/chunks/*.mp4", if-no-files-found: error, retention-days: 3}
+  merge:
+    needs: chunk
+    runs-on: ubuntu-latest
+    env: {EP: "${{ inputs.episode }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "chunk-*", path: out/chunks, merge-multiple: true}
+      - name: Gabung chunk dan audio
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          for f in $(ls out/chunks/chunk-*.mp4 | sort); do echo "file '$PWD/$f'"; done > out/list.txt
+          ffmpeg -v error -f concat -safe 0 -i out/list.txt -c copy out/silent.mp4
+          ffmpeg -v error -i out/silent.mp4 -i "episodes/$EP/audio/mix.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart "out/$EP.mp4"
+      - uses: actions/upload-artifact@v4
+        with: {name: "hasil-${{ env.EP }}", path: "out/${{ env.EP }}.mp4", if-no-files-found: error}
