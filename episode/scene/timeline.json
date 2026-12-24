@@ -1,0 +1,75 @@
+{
+ "dur": 3.933,
+ "film_dur": 3.9334,
+ "lines": [
+  {
+   "id": "l1",
+   "text": "Pria ini menjual kerbaunya untuk membayar orang melubangi bukit."
+  }
+ ],
+ "words": [
+  {
+   "i": 0,
+   "w": "Pria",
+   "t0": 0.0,
+   "t1": 0.3,
+   "line": "l1"
+  },
+  {
+   "i": 1,
+   "w": "ini",
+   "t0": 0.3,
+   "t1": 0.52,
+   "line": "l1"
+  },
+  {
+   "i": 2,
+   "w": "menjual",
+   "t0": 0.52,
+   "t1": 0.94,
+   "line": "l1"
+  },
+  {
+   "i": 3,
+   "w": "kerbaunya",
+   "t0": 0.94,
+   "t1": 1.46,
+   "line": "l1"
+  },
+  {
+   "i": 4,
+   "w": "untuk",
+   "t0": 1.46,
+   "t1": 1.88,
+   "line": "l1"
+  },
+  {
+   "i": 5,
+   "w": "membayar",
+   "t0": 1.88,
+   "t1": 2.44,
+   "line": "l1"
+  },
+  {
+   "i": 6,
+   "w": "orang",
+   "t0": 2.44,
+   "t1": 2.72,
+   "line": "l1"
+  },
+  {
+   "i": 7,
+   "w": "melubangi",
+   "t0": 2.72,
+   "t1": 3.26,
+   "line": "l1"
+  },
+  {
+   "i": 8,
+   "w": "bukit.",
+   "t0": 3.26,
+   "t1": 3.58,
+   "line": "l1"
+  }
+ ]
+}

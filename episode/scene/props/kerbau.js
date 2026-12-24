@@ -1,0 +1,65 @@
+// props/kerbau.js: water buffalo as a flat ink-outlined puppet card (same drawing language as cast/figure.js: side-on body, frontal face, thick outline), with a halter ring for a rope.
+// build(ctx) -> { mesh, ring(): Vector3 (world point of the halter ring), draw({ pos: [x, y, z] ground point under the body, step: gait phase 0-1, nod }) }. Metres; faces +X (image right).
+import * as THREE from 'three';
+const OUT = '#1d1722', C = { c: '#77707f', d: '#5a5364', dd: '#443e4e', l: '#978f9c', muz: '#3b3541', horn: '#4b434c', hornL: '#a3968f', pink: '#c9a3a0', hoof: '#2b2630' }, TAU = Math.PI * 2, LW = .046;
+const X0 = -1.45, X1 = 1.5, Y0 = -.12, Y1 = 2.08, HX = .5, HY = 1.13;
+function smooth(c, P) { const n = P.length, m = i => [(P[i % n][0] + P[(i + 1) % n][0]) / 2, (P[i % n][1] + P[(i + 1) % n][1]) / 2]; c.beginPath(); c.moveTo(...m(n - 1)); for (let i = 0; i < n; i++) c.quadraticCurveTo(...P[i], ...m(i)); c.closePath(); }
+const ink = (c, fill, lw = LW) => { c.lineWidth = lw; c.strokeStyle = OUT; c.lineJoin = 'round'; c.stroke(); c.fillStyle = fill; c.fill(); };
+
+function leg(c, x, top, sw, lift, col, hind) {   // sw = swing (m at the hoof)
+  const k = hind ? -.05 : .03, kx = x + sw * .45 + k, y = lift, fx = x + sw;
+  const P = [[x - .17, top], [x + .17, top], [kx + .105, .42 + lift * .5], [fx + .085, .17 + y], [fx + .115, .02 + y], [fx - .1, .02 + y], [fx - .075, .17 + y], [kx - .095, .42 + lift * .5]];
+  c.beginPath(); P.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); ink(c, col);
+  c.beginPath(); c.moveTo(fx - .085, .13 + y); c.lineTo(fx + .092, .13 + y); c.lineTo(fx + .115, .02 + y); c.lineTo(fx - .1, .02 + y); c.closePath(); c.fillStyle = C.hoof; c.fill();
+  c.beginPath(); c.moveTo(fx + .02, .11 + y); c.lineTo(fx + .025, .02 + y); c.lineWidth = .012; c.strokeStyle = C.l; c.stroke();
+}
+function paint(c, o) {
+  const g = o.step * TAU, s = a => Math.sin(g + a), up = a => Math.max(0, Math.cos(g + a)) * .07;
+  // tail
+  c.beginPath(); c.moveTo(-.84, 1.18); c.bezierCurveTo(-1.08, 1.12, -1.02, .8, -1.12 + .03 * s(1), .58); c.lineWidth = .075; c.strokeStyle = OUT; c.lineCap = 'round'; c.stroke(); c.lineWidth = .03; c.strokeStyle = C.d; c.stroke();
+  smooth(c, [[-1.13, .64], [-1.05, .5], [-1.12, .34], [-1.2, .48]]); ink(c, C.dd, .03);
+  leg(c, -.44, .8, .17 * s(2.2), up(2.2), C.d, 1); leg(c, .3, .8, .17 * s(5.2), up(5.2), C.d, 0);       // far legs
+  const body = [[-.86, 1.27], [-.5, 1.27], [-.12, 1.27], [.2, 1.44], [.46, 1.38], [.62, 1.05], [.52, .7], [.2, .5], [-.25, .43], [-.62, .54], [-.9, .74], [-.98, 1.05]];
+  smooth(c, body); ink(c, C.c);
+  c.save(); smooth(c, body); c.clip();
+  c.fillStyle = C.d; c.beginPath(); c.ellipse(-.2, .44, 1.0, .2, 0, 0, TAU); c.fill();                                                       // flat belly shade
+  c.fillStyle = C.l; c.beginPath(); c.ellipse(-.38, 1.3, .62, .075, 0, 0, TAU); c.fill();                                                    // light on the back
+  c.strokeStyle = C.d; c.lineWidth = .018; for (const [x, y, h] of [[-.3, .82, .2], [-.18, .8, .22], [-.06, .8, .2]]) { c.beginPath(); c.moveTo(x, y + h); c.quadraticCurveTo(x + .06, y + h / 2, x + .01, y); c.stroke(); }   // ribs
+  c.beginPath(); c.moveTo(-.66, 1.16); c.quadraticCurveTo(-.52, .96, -.6, .72); c.stroke(); c.beginPath(); c.moveTo(.1, 1.22); c.quadraticCurveTo(.26, .96, .14, .7); c.stroke(); c.restore();
+  leg(c, -.72, .82, .17 * s(5.4), up(5.4), C.c, 1); leg(c, .1, .78, .17 * s(2), up(2), C.c, 0);           // near legs
+  c.save(); smooth(c, body); c.clip(); c.fillStyle = C.c; c.beginPath(); c.ellipse(-.72, .86, .24, .2, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(.1, .84, .22, .18, 0, 0, TAU); c.fill(); c.restore();
+  // head (frontal)
+  c.save(); c.translate(HX, HY + (o.nod || 0)); c.rotate(-.05);
+  for (const sg of [-1, 1]) {   // ears, then the big crescent horns
+    c.save(); c.scale(sg, 1); smooth(c, [[.16, .2], [.34, .2], [.5, .08], [.36, .02], [.17, .06]]); ink(c, C.d, .038); smooth(c, [[.24, .15], [.36, .14], [.43, .08], [.32, .07]]); c.fillStyle = C.pink; c.fill();
+    c.beginPath(); c.moveTo(.09, .39); c.bezierCurveTo(.42, .46, .7, .5, .66, .88); c.bezierCurveTo(.86, .5, .62, .2, .12, .22); c.closePath(); ink(c, C.horn);
+    c.beginPath(); c.moveTo(.2, .375); c.bezierCurveTo(.46, .42, .68, .52, .665, .76); c.lineWidth = .026; c.strokeStyle = C.hornL; c.stroke();
+    for (const [a, b, d, e] of [[.3, .24, .29, .38], [.42, .28, .39, .42], [.53, .35, .48, .47]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.lineWidth = .014; c.strokeStyle = OUT; c.stroke(); } c.restore(); }
+  const head = [[-.16, .4], [.16, .4], [.255, .2], [.2, -.04], [.215, -.24], [.12, -.36], [-.12, -.36], [-.215, -.24], [-.2, -.04], [-.255, .2]];
+  smooth(c, head); ink(c, C.c); c.save(); smooth(c, head); c.clip(); c.fillStyle = C.muz; c.beginPath(); c.ellipse(0, -.3, .27, .15, 0, 0, TAU); c.fill(); c.fillStyle = C.l; c.beginPath(); c.ellipse(0, .06, .055, .2, 0, 0, TAU); c.fill(); c.restore();
+  for (const sg of [-1, 1]) { c.beginPath(); c.ellipse(sg * .075, -.27, .034, .023, sg * -.4, 0, TAU); c.fillStyle = OUT; c.fill();
+    c.save(); c.translate(sg * .13, .1); c.beginPath(); c.ellipse(0, 0, .058, .05, 0, 0, TAU); ink(c, '#fcfbf7', .026); c.save(); c.beginPath(); c.ellipse(0, 0, .058, .05, 0, 0, TAU); c.clip(); c.beginPath(); c.arc(.012, -.014, .03, 0, TAU); c.fillStyle = OUT; c.fill(); c.fillStyle = C.d; c.fillRect(-.08, .008, .16, .07); c.restore();
+    c.beginPath(); c.moveTo(-.066, .01); c.lineTo(.066, .01); c.lineWidth = .024; c.strokeStyle = OUT; c.stroke(); c.restore(); }
+  c.beginPath(); c.moveTo(-.06, -.355); c.quadraticCurveTo(0, -.335, .06, -.355); c.lineWidth = .014; c.strokeStyle = C.l; c.stroke();
+  smooth(c, [[-.1, .4], [-.06, .27], [-.01, .33], [.04, .24], [.1, .4], [0, .47]]); ink(c, C.dd, .026);
+  // rope halter across the nose, ring on the image right
+  c.beginPath(); c.moveTo(-.2, -.1); c.quadraticCurveTo(0, -.17, .2, -.1); c.lineCap = 'round'; c.lineWidth = .06; c.strokeStyle = OUT; c.stroke(); c.lineWidth = .032; c.strokeStyle = '#dcae5c'; c.stroke();
+  c.beginPath(); c.arc(.2, -.11, .034, 0, TAU); c.lineWidth = .042; c.strokeStyle = OUT; c.stroke(); c.lineWidth = .02; c.strokeStyle = '#f0c877'; c.stroke();
+  c.restore();
+}
+export async function build(ctx, { ppm = 620 } = {}) {
+  const cv = document.createElement('canvas'), W = X1 - X0, H = Y1 - Y0; cv.width = Math.round(W * ppm); cv.height = Math.round(H * ppm); const c = cv.getContext('2d');
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 8;
+  const mat = ctx.puppetMaterial(tex); mat.uniforms.inv.value.set(1 / W, 1 / H); mat.uniforms.satK.value = 1.0;
+  const geo = new THREE.PlaneGeometry(W, H); geo.translate((X0 + X1) / 2, (Y0 + Y1) / 2, 0); const mesh = new THREE.Mesh(geo, mat); mesh.name = 'kerbau'; mesh.frustumCulled = false; ctx.scene.add(mesh);
+  // invisible bodies cast the shadow (as in figure.js)
+  const pm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), prox = new THREE.Group(), sph = new THREE.SphereGeometry(1, 20, 12), cyl = new THREE.CylinderGeometry(1, .8, 1, 10); ctx.scene.add(prox);
+  const P = (g, x, y, z, a, b, d) => { const m = new THREE.Mesh(g, pm); m.position.set(x, y, z); m.scale.set(a, b, d); m.castShadow = true; m.frustumCulled = false; prox.add(m); };
+  P(sph, -.18, .92, 0, .8, .46, .38); P(sph, HX, HY - .02, .05, .23, .4, .24); for (const [x, z] of [[-.72, .18], [-.44, -.18], [.1, .18], [.3, -.18]]) P(cyl, x, .36, z, .1, .74, .1); for (const sg of [-1, 1]) P(sph, HX + sg * .42, HY + .38, .05, .32, .07, .06);
+  const ringW = new THREE.Vector3();
+  return { mesh, ring: () => ringW.clone(), draw({ pos, step = 0, nod = 0 }) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(ppm, 0, 0, -ppm, -X0 * ppm, Y1 * ppm); paint(c, { step, nod }); tex.needsUpdate = true;
+    mesh.position.set(...pos); prox.position.set(...pos); const cam = ctx.camera, dx = cam.position.x - pos[0], dz = cam.position.z - pos[2]; mesh.rotation.y = Math.atan2(dx, dz); mesh.updateMatrixWorld();
+    const s = ctx.sunDir, r = new THREE.Vector3(1, 0, 0).applyQuaternion(mesh.quaternion); mat.uniforms.ldir.value.set(s.dot(r), s.y).normalize();
+    ringW.set(HX + .19, HY - .12 + nod, .02).applyMatrix4(mesh.matrixWorld); } };
+}
