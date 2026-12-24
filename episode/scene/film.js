@@ -8,7 +8,8 @@ import * as KB from './props/kerbau.js';
 import * as SET from './sets/kampung_bukit.js';
 
 export async function build(ctx) {
-  const W = await SET.build(ctx); W.state();
+  // no moving cloud shadows (cs): their noise depends on the processor, so the hill came out ~25 % darker on GitHub Actions than in the approved still
+  L.STATES.bukit.post.cs = 0; const W = await SET.build(ctx); W.state();
   const man = R6.make(ctx, PETANI), kb = await KB.build(ctx);
   const E = (t, s, o = {}) => R6.expr({ ...PETANI.EX.berat, ...o, blink: R6.blink(t, s) });
   // the pair walks slowly toward the camera; the still sits on 'kerbaunya'
