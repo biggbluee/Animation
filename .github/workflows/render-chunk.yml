@@ -61,6 +61,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg
           for f in $(ls out/chunks/chunk-*.mp4 | sort); do echo "file '$PWD/$f'"; done > out/list.txt
           ffmpeg -v error -f concat -safe 0 -i out/list.txt -c copy out/silent.mp4
-          ffmpeg -v error -i out/silent.mp4 -i "episodes/$EP/audio/mix.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart "out/$EP.mp4"
+          AUDIO=$(find "episodes/$EP" -name 'mix.wav' -o -name '*.mp3' | head -1)
+          if [ -n "$AUDIO" ]; then ffmpeg -v error -i out/silent.mp4 -i "$AUDIO" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart "out/$EP.mp4"; else cp out/silent.mp4 "out/$EP.mp4"; echo "audio tidak ada di repo, hasil senyap"; fi
       - uses: actions/upload-artifact@v4
         with: {name: "hasil-${{ env.EP }}", path: "out/${{ env.EP }}.mp4", if-no-files-found: error}
