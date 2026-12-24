@@ -32,7 +32,7 @@ jobs:
       - name: Ambil mesin render dari gudang private
         env: {ENGINE_TOKEN: "${{ secrets.ENGINE_TOKEN }}"}
         run: |
-          curl -fsSL -H "Authorization: Bearer $ENGINE_TOKEN" -H "Accept: application/octet-stream" \
+          curl -fsSL -H "Authorization: Bearer $ENGINE_TOKEN" -H "Accept: application/vnd.github.raw+json" \
             https://api.github.com/repos/biggbluee/sz-engine-private/contents/sz-engine.tgz -o /tmp/sz-engine.tgz
           tar xzf /tmp/sz-engine.tgz
       - uses: actions/setup-node@v4
