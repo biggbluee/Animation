@@ -1,0 +1,101 @@
+name: Render potongan
+
+on:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: Uji dua potongan sintetis
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - 'episode/**'
+      - '.github/workflows/render.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      chunks: ${{ steps.plan.outputs.chunks }}
+      smoke: ${{ steps.plan.outputs.smoke }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          SMOKE: ${{ inputs.smoke }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          manifest = Path("episode/chunks.json")
+          renderer = Path("episode/render-chunk.sh")
+          smoke = os.environ["SMOKE"] == "true" or (
+              os.environ["GITHUB_EVENT_NAME"] == "push"
+              and not manifest.exists() and not renderer.exists()
+          )
+          if smoke:
+              chunks = ["smoke-01", "smoke-02"]
+          else:
+              chunks = json.loads(manifest.read_text())
+              if not isinstance(chunks, list) or not 1 <= len(chunks) <= 256:
+                  raise SystemExit("chunks.json harus berisi 1 sampai 256 ID potongan")
+              if not all(isinstance(chunk, str) and re.fullmatch(
+                  r"[a-z0-9][a-z0-9-]{0,47}", chunk
+              ) for chunk in chunks):
+                  raise SystemExit("ID potongan hanya boleh memakai huruf kecil, angka, dan tanda hubung")
+              if len(set(chunks)) != len(chunks):
+                  raise SystemExit("Setiap ID potongan harus unik")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"smoke={str(smoke).lower()}", file=output)
+              print(f"chunks={json.dumps(chunks)}", file=output)
+          PY
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Pasang FFmpeg untuk uji
+        if: needs.plan.outputs.smoke == 'true'
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - name: Render
+        env:
+          CHUNK: ${{ matrix.chunk }}
+          SMOKE: ${{ needs.plan.outputs.smoke }}
+        run: |
+          mkdir -p output
+          if [[ "$SMOKE" == "true" ]]; then
+            ffmpeg -hide_banner -loglevel error -f lavfi \
+              -i color=s=180x320:r=30:d=1 -an -c:v libx264 "output/${CHUNK}.mp4"
+          else
+            bash episode/render-chunk.sh "$CHUNK" "output/${CHUNK}.mp4"
+          fi
+          test -s "output/${CHUNK}.mp4"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ${{ matrix.chunk }}
+          path: output/${{ matrix.chunk }}.mp4
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
