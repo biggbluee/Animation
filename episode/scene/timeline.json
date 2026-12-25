@@ -1,10 +1,46 @@
 {
  "dur": 3.933,
- "film_dur": 3.9334,
+ "film_dur": 27.6,
  "lines": [
   {
    "id": "l1",
    "text": "Pria ini menjual kerbaunya untuk membayar orang melubangi bukit."
+  },
+  {
+   "id": "l2",
+   "text": "Kebun kelapanya pun sudah lebih dulu dijual.",
+   "t0": 3.933,
+   "t1": 6.8
+  },
+  {
+   "id": "l3",
+   "text": "Semua itu demi air yang sebenarnya mengalir dekat kampungnya.",
+   "t0": 6.8,
+   "t1": 10.833
+  },
+  {
+   "id": "l4",
+   "text": "Airnya ada, tetapi sawah warga masih harus menunggu hujan.",
+   "t0": 10.833,
+   "t1": 15.433
+  },
+  {
+   "id": "l5",
+   "text": "Di kampungnya di Tasikmalaya, aliran sungai melewati bukit padas yang curam.",
+   "t0": 15.433,
+   "t1": 20.267
+  },
+  {
+   "id": "l6",
+   "text": "Ia ingin memahat jalur agar sebagian airnya bisa dibawa ke persawahan.",
+   "t0": 20.267,
+   "t1": 24.967
+  },
+  {
+   "id": "l7",
+   "text": "Sebagian warga menertawakannya.",
+   "t0": 24.967,
+   "t1": 27.6
   }
  ],
  "words": [

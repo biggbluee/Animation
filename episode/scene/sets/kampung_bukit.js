@@ -21,21 +21,21 @@ function ground(x, z) {   // -> [height, zone, id]: 0 path, 1 grass bund / verge
   const b = Math.min(saw(z + 3 + .5 * Math.sin(x * .4), 9), saw(x + 1.5, 13)); return b < .5 ? [lerp(-.05, -.42, sst(.22, .5, b)) + n * .06, 1, 0] : [-.42, 2, Math.floor((z + 7.5) / 9)]; }
 export const H = (x, z) => ground(x, z)[0];
 
-function blades(n, h, w, bend, spread, seed, c0, c1) {   // one tuft: n tapered curved blades (4 triangles each) with vertex colours and soft up normals
+export function blades(n, h, w, bend, spread, seed, c0, c1) {   // one tuft: n tapered curved blades (4 triangles each) with vertex colours and soft up normals
   const R = rng(seed), P = [], N = [], C = [], a = col(c0), b = col(c1), V = (p, k) => { P.push(...p); N.push(0, .92, .4); const c = a.clone().lerp(b, k); C.push(c.r, c.g, c.b); };
   for (let i = 0; i < n; i++) { const an = R() * TAU, r = spread * Math.sqrt(R()), hh = h * (.6 + .5 * R()), be = bend * (.5 + R()) * hh, ca = Math.cos(an), sa = Math.sin(an), x0 = ca * r, z0 = sa * r, ta = R() * PI, tx = Math.cos(ta) * w, tz = Math.sin(ta) * w;
     const at = (u, s) => [x0 + ca * be * u * u + tx * s * (1 - u * .8), hh * u * (1 - .18 * u * bend), z0 + sa * be * u * u + tz * s * (1 - u * .8)];
     for (const [u0, u1] of [[0, .5], [.5, 1]]) { V(at(u0, -1), u0); V(at(u0, 1), u0); V(at(u1, 1), u1); V(at(u0, -1), u0); V(at(u1, 1), u1); V(at(u1, -1), u1); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }
-const leafMat = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .62, metalness: 0, envMapIntensity: .7, ...o });
-function scatter(parent, geo, mat, list, cast = true) { const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(); list.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.rotation.set(q[5] || 0, q[4] || 0, q[6] || 0); o.scale.setScalar(q[3] || 1); if (q[7]) o.scale.y *= q[7]; o.updateMatrix(); m.setMatrixAt(i, o.matrix); const v = .86 + .28 * h1(i * 3.1 + list.length); m.setColorAt(i, new THREE.Color(v, v, v * .95)); }); m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; parent.add(m); return m; }
-const paint = (g, hex) => { const c = col(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-const only = g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'color'].includes(k)) q.deleteAttribute(k); return q; };
+export const leafMat = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .62, metalness: 0, envMapIntensity: .7, ...o });
+export function scatter(parent, geo, mat, list, cast = true) { const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(); list.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.rotation.set(q[5] || 0, q[4] || 0, q[6] || 0); o.scale.setScalar(q[3] || 1); if (q[7]) o.scale.y *= q[7]; o.updateMatrix(); m.setMatrixAt(i, o.matrix); const v = .86 + .28 * h1(i * 3.1 + list.length); m.setColorAt(i, new THREE.Color(v, v, v * .95)); }); m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; parent.add(m); return m; }
+export const paint = (g, hex) => { const c = col(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+export const only = g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'color'].includes(k)) q.deleteAttribute(k); return q; };
 
 function strip(P, N, C, pts, cA, cB) {   // leaf blade as a V-shaped strip along pts [{ p, s (side vector), w, n }]
   for (let i = 0; i < pts.length - 1; i++) for (const sg of [-1, 1]) { const A = pts[i], B = pts[i + 1], e = q => q.p.clone().addScaledVector(q.s, sg * q.w).addScaledVector(q.n, -q.w * .35), v = [A.p, e(A), e(B), A.p, e(B), B.p];
     v.forEach((q, j) => { P.push(q.x, q.y, q.z); const nn = A.n.clone().addScaledVector(A.s, sg * .35).normalize(); N.push(nn.x, nn.y, nn.z); const c = [0, 3, 5].includes(j) ? cB : cA; C.push(c.r, c.g, c.b); }); } }
-function palm(seed, h) {   // coconut palm: ringed leaning trunk, 15 arched fronds of separate leaflets, coconuts
+export function palm(seed, h) {   // coconut palm: ringed leaning trunk, 15 arched fronds of separate leaflets, coconuts
   const R = rng(seed), P = [], N = [], C = [], lean = .9 + R() * .9, la = R() * TAU, at = u => new THREE.Vector3(Math.cos(la) * lean * u * u, h * u, Math.sin(la) * lean * u * u), top = at(1), parts = [];
   const c = new THREE.CatmullRomCurve3([0, .33, .66, 1].map(at)), tr = new THREE.TubeGeometry(c, 40, .15, 9), p = tr.attributes.position, cc = new Float32Array(p.count * 3), a = col('#a5896a'), b = col('#6d5641');
   for (let i = 0; i < p.count; i++) { const ring = Math.floor(i / 10), q = c.getPointAt(ring / 40), k = (ring % 2 ? 1 : .86) * (1.25 - .45 * ring / 40) * (ring < 3 ? 1.3 - ring * .1 : 1); p.setXYZ(i, q.x + (p.getX(i) - q.x) * k, p.getY(i), q.z + (p.getZ(i) - q.z) * k); const m = ring % 2 ? a : b; cc.set([m.r, m.g, m.b], i * 3); } tr.setAttribute('color', new THREE.BufferAttribute(cc, 3)); parts.push(only(tr));
@@ -48,13 +48,13 @@ function palm(seed, h) {   // coconut palm: ringed leaning trunk, 15 arched fron
         for (const t of [[q.clone().sub(w), q.clone().add(w), mid.clone().add(w)], [q.clone().sub(w), mid.clone().add(w), mid.clone().sub(w)], [mid.clone().sub(w), mid.clone().add(w), e]]) t.forEach(v => { P.push(v.x, v.y, v.z); N.push(dir.x * .25, .92, dir.z * .25); C.push(cA.r, cA.g, cA.b); }); } }
     const rb = only(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, .25, .5, .75, 1].map(fr)), 8, .03, 4), '#a8b85a')); parts.push(rb); }
   const lv = new THREE.BufferGeometry(); lv.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); lv.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); lv.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); parts.push(lv); return G.merge(parts); }
-function banana(seed) { const R = rng(seed), P = [], N = [], C = [], tr = new THREE.CylinderGeometry(.09, .14, 1.5, 9); tr.translate(0, .75, 0);
+export function banana(seed) { const R = rng(seed), P = [], N = [], C = [], tr = new THREE.CylinderGeometry(.09, .14, 1.5, 9); tr.translate(0, .75, 0);
   for (let i = 0; i < 9; i++) { const an = i * 2.39996, len = 1.7 + R() * .5, up = 1.05 - .09 * i, dir = new THREE.Vector3(Math.cos(an), 0, Math.sin(an)), s = new THREE.Vector3(-dir.z, 0, dir.x), pts = [];
     for (let j = 0; j <= 9; j++) { const u = j / 9; pts.push({ p: new THREE.Vector3(0, 1.4, 0).addScaledVector(dir, len * u * .85).add(new THREE.Vector3(0, len * (up * u - (.55 + .5 * up) * u * u), 0)), s, w: .27 * Math.pow(Math.sin(PI * clamp(.06 + u * .94)), .6), n: new THREE.Vector3(0, 1, 0).addScaledVector(dir, .3).normalize() }); }
     strip(P, N, C, pts, col('#4f9a34').lerp(col('#8cc63f'), R() * .6), col('#c8dd72')); }
   const lv = new THREE.BufferGeometry(); lv.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); lv.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); lv.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return G.merge([only(paint(tr, '#a9b86a')), lv]); }
 
-function rockHill(parent) {   // stack of irregular fractured slabs, each with a dark recess below and grass on the ledge
+export function rockHill(parent) {   // stack of irregular fractured slabs, each with a dark recess below and grass on the ledge
   const R = rng(77), NA = 260, side = [], grass = [], U = [], top = []; let y = HILL.y - 3, r = 16.5;
   const layers = [[6.2, 16.8], [1.5, 16.0], [5.6, 15.0], [1.2, 13.9], [5.2, 12.4], [1.5, 10.9], [3.4, 9.2], [1.3, 6.6]];
   const P = [], C = [], uv = [], gP = [], gC = [], cA = col('#e0bd8c'), cB = col('#b8926a'), cC = col('#f4dbb0'), g1 = col('#6aa836'), g2 = col('#3f7f2c');
@@ -72,10 +72,10 @@ function rockHill(parent) {   // stack of irregular fractured slabs, each with a
   const mk = (p, c, u, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); if (u) g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
   const rm = LIB.desert_rock({ col: '#fbf0e0', tileU: 9, tileV: 5 }).clone(); rm.vertexColors = true; rm.normalScale?.set(1.3, 1.3); mk(P, C, uv, rm); mk(gP, gC, null, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, envMapIntensity: .6 }));
   return top; }
-function mountains(parent) { const R = [[-330, 95, '#5f8f86', 3.1, 120], [-620, 210, '#5a84a6', 8.4, 230], [-1100, 400, '#6f97c4', 14.2, 420]];
+export function mountains(parent) { const R = [[-330, 95, '#5f8f86', 3.1, 120], [-620, 210, '#5a84a6', 8.4, 230], [-1100, 400, '#6f97c4', 14.2, 420]];
   for (const [z0, h, c, s, w] of R) { const nx = 150, nz = 26, g = new THREE.PlaneGeometry(1, 1, nx, nz), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) + .5, v = p.getY(i) + .5, x = (u - .5) * w * 7, rg = 1 - Math.abs(2 * fbm(u * 5 + s, v * 1.6 + s, 4) - 1), pk = fbm(u * 4 + s * 2, 3.3, 3); p.setXYZ(i, x, -6 + h * Math.sin(PI * Math.min(1, v * 1.0) * .5) * (.25 + 1.05 * pk * rg), z0 + w * .5 - v * w); }
     g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: 1, envMapIntensity: .8, side: THREE.DoubleSide })); parent.add(m); } }
-function house(parent, x, y, z, ry, s = 1) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); parent.add(g); const post = M.timber('#7a5638'), wall = LIB.burlap ? M.matte('#d9b77c') : null, trim = M.matte('#8a5a34'), dark = M.matte('#3a2a26'), roof = LIB.pantiles({ col: '#b4553a' });
+export function house(parent, x, y, z, ry, s = 1) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); parent.add(g); const post = M.timber('#7a5638'), wall = LIB.burlap ? M.matte('#d9b77c') : null, trim = M.matte('#8a5a34'), dark = M.matte('#3a2a26'), roof = LIB.pantiles({ col: '#b4553a' });
   for (const a of [-2.3, 0, 2.3]) for (const b of [-1.7, 1.7]) g.add(G.mesh(new THREE.BoxGeometry(.18, .7, .18), post, a, .35, b));
   g.add(G.mesh(new THREE.BoxGeometry(5.4, .16, 4.2), post, 0, .75, .2)); g.add(G.mesh(new THREE.BoxGeometry(4.8, 2.3, 3.4), wall, 0, 1.95, -.1));
   for (let i = -5; i <= 5; i++) g.add(G.mesh(new THREE.BoxGeometry(.05, 2.3, .04), trim, i * .46, 1.95, 1.61)); for (const h of [.95, 1.95, 3.0]) g.add(G.mesh(new THREE.BoxGeometry(4.85, .08, .05), trim, 0, h, 1.62));
