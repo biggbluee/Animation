@@ -34,14 +34,6 @@ export const PETANI = {
   glove: { col: '#fcfbf7', cuff: I.c, flare: .12 }, boot: { col: '#8a5a34', sole: '#3a2418', lace: null },
   EX: { berat: { open: .52, browA: 1, browY: .06, browTilt: -.6, smile: -.45, mw: .13 } },
 };
-// left leg and left boot one tone apart from the right ones, so the two feet stay readable on a phone where they pass each other. The rig draws the farther leg first and reads legCol once per leg, before its boot; set n = 0 before every draw.
-const LEFT = { leg: '#443a50', boot: { ...PETANI.boot, col: '#47291a', sole: '#22150f' } };
-export function twoTone(ctx) {
-  const T = { n: 0, man: null, k: 'L' }, f = ctx.camera.position.clone();
-  T.def = { ...PETANI, get boot() { return T.k === 'L' ? LEFT.boot : PETANI.boot; },
-    get legCol() { ctx.camera.getWorldDirection(f); const J = T.man.J, z = k => J['an' + k].dot(f) + J['kn' + k].dot(f), far = z('L') > z('R') ? 'L' : 'R'; T.k = T.n++ ? (far === 'L' ? 'R' : 'L') : far; return T.k === 'L' ? LEFT.leg : OUT; } };
-  return T;
-}
 export const demo = async ctx => { const R6 = await import('./figure.js'), W = [PETANI, PETANI, PETANI, PETANI], F = W.map(d => R6.make(ctx, d));
   ctx.setState('studio', false, true); const g = new ctx.THREE.Mesh(new ctx.THREE.PlaneGeometry(60, 60), new ctx.THREE.MeshStandardMaterial({ color: '#b9b2a6', roughness: .95 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; ctx.scene.add(g);
   return { dur: 1, update(t) { [1.57, 1.1, -1.4, 1.2].forEach((yaw, i) => F[i].draw({ ...R6.stand(F[i].G, [(i % 2) * 1.25 - .62, i < 2 ? 1.95 : 0, 0], yaw, t, { seed: i }), E: R6.expr({ ...PETANI.EX.berat }) }, { t })); ctx.setCam([0, 1.95, 7.6], [0, 1.95, 0], 31); ctx.setFocus(7, { max: 0 }); } }; };
