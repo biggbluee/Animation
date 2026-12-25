@@ -26,5 +26,5 @@ export async function build(ctx) {
       const W = sets[s.set]; place(ctx, s.api.camAt(us)); W.update?.(ts); W.route?.show(s.api.line ? s.api.line(u) : 0, ts); last = s.api.update(u); focus(ctx, s.api.ft, u, s.api.camAt(u)); },
     subjects(t) { const s = at(t), u = loc(s, t); this.update(t, t); if (s.first) return s.api.subjects(u); return [{ name: 'petani shot ' + s.n, head: man.J.Hc, feet: last.pos, key: true, face: man.J.F, plant: s.n === 2 ? {} : { L: last.feet.L.p, R: last.feet.R.p } }]; },
     contacts(t) { const s = at(t); this.update(t, t); return s.first ? s.api.contacts(loc(s, t)) : []; },
-    cuts: SHOTS.map(s => s.a / FPS), noDof: [], mbMin: t => at(t).first ? 4 : 1 };
+    cuts: SHOTS.map(s => ({ t: s.a / FPS, why: 'shot ' + s.n + ' of the approved shot list' })), noDof: [], mbMin: t => at(t).first ? 4 : 1 };
 }
